@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>داشبورد هوشمند</title>
+    <!-- فونت لاله زار + فونت آیکون Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Lalezar&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Lalezar', 'Segoe UI', Tahoma, sans-serif;
+            background-color: black;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            direction: rtl;
+            transition: background-color 0.3s, color 0.3s;
+            padding: 0.5rem;
+        }
+        body.day-mode {
+            background-color: #f0f0f0;
+            color: #222;
+        }
+        body.day-mode .glass-card {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(12px);
+            border-color: rgba(0, 0, 0, 0.2);
+            color: #111;
+        }
+        body.day-mode .glass-card .time,
+        body.day-mode .glass-card .date {
+            color: #111;
+        }
+        .top-bar {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+        .theme-toggle {
+            background: rgba(50,50,50,0.7);
+            backdrop-filter: blur(8px);
+            color: white;
+            border: 1px solid #ff8c00;
+            border-radius: 30px;
+            padding: 8px 18px;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .theme-toggle:hover {
+            background: #ff8c00;
+            color: black;
+        }
+        .greeting-badge {
+            background: rgba(255, 140, 0, 0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            border: 1px solid #ffaa33;
+            box-shadow: 0 0 10px rgba(255,140,0,0.5);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #main-screen {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 4rem auto 1rem;
+            position: relative;
+        }
+        /* صفحات داخلی */
+        #goals-screen, #routine-screen, #sport-screen, #finance-screen, #notes-screen, #timer-screen, #emergency-screen {
+            width: 100%;
+            max-width: 400px;
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 4rem auto 1rem;
+            position: relative;
+        }
+        /* دکمه بازگشت به صفحه اصلی */
+        .back-btn {
+            background: rgba(255, 140, 0, 0.2);
+            backdrop-filter: blur(8px);
+            border: 1px solid #ff8c00;
+            border-radius: 30px;
+            padding: 0.5rem 1rem;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-block;
+            width: fit-content;
+            margin-bottom: 0.5rem;
+        }
+        .back-btn:hover {
+            background: #ff8c00;
+            color: black;
+        }
+        /* دکمه خروج */
+        .exit-btn {
+            background: rgba(255, 68, 68, 0.2);
+            border: 1px solid #ff4444;
+            border-radius: 30px;
+            padding: 0.5rem 1rem;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-block;
+            width: fit-content;
+            margin-bottom: 0.5rem;
+        }
+        .exit-btn:hover {
+            background: #ff4444;
+            color: black;
+        }
+        /* کادر چشم */
+        .eye-rect {
+            width: 100%;
+            aspect-ratio: 16 / 8;
+            background-color: #ff8c00;
+            border-radius: 30px;
+            border: 2px solid #ffaa33;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+        .eyes-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18%;
+            pointer-events: none;
+        }
+        .eye {
+            width: 90px;
+            height: 90px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            border: 4px solid #ff9d45;
+        }
+        .pupil {
+            width: 38px;
+            height: 38px;
+            background: #222;
+            border-radius: 50%;
+            transition: transform 0.1s;
+        }
+        .glass-card {
+            background: rgba(30, 30, 30, 0.25);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(255, 140, 0, 0.5);
+            border-radius: 30px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            color: white;
+            transition: background 0.3s;
+            overflow: hidden;
+        }
+        .row {
+            width: 100%;
+            display: flex;
+            gap: 1rem;
+            justify-content: space-between;
+        }
+        .box {
+            flex: 1;
+            aspect-ratio: 1 / 1;
+        }
+        .datetime-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+            background: #ff8c00; /* پس‌زمینه نارنجی */
+        }
+        .time {
+            font-size: 2.2rem;
+            color: #000000; /* مشکی */
+            line-height: 1.3;
+        }
+        .date {
+            font-size: 1.1rem;
+            color: #000000; /* مشکی */
+            margin-top: 0.2rem;
+        }
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 0.7rem;
+            padding: 0.7rem;
+            height: 100%;
+        }
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 140, 0, 0.6);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            color: inherit;
+            cursor: pointer;
+            transition: 0.2s;
+            padding: 0.3rem;
+        }
+        body.day-mode .icon-btn {
+            background: rgba(0, 0, 0, 0.1);
+            color: #111;
+        }
+        .icon-btn i {
+            font-size: 1.8rem;
+            margin-bottom: 0.2rem;
+            color: #ff8c00;
+        }
+        .icon-btn:hover {
+            background: #ff8c00;
+            color: black;
+        }
+        .icon-btn:hover i {
+            color: black;
+        }
+        /* ردیف دوم - برنامه‌ها + هواشناسی */
+        .row-second {
+            width: 100%;
+            display: flex;
+            gap: 1rem;
+            justify-content: space-between;
+        }
+        .apps-box-left {
+            flex: 1;
+            aspect-ratio: 1 / 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 0.7rem;
+            padding: 0.7rem;
+        }
+        .weather-box-right {
+            flex: 1;
+            aspect-ratio: 1 / 1.1;
+            padding: 0.5rem;
+            direction: ltr;
+            border-radius: 30px;
+            background: inherit;
+            overflow-y: scroll;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            display: block;
+        }
+        .weather-box-right::-webkit-scrollbar {
+            display: none;
+        }
+        /* ویجت هواشناسی */
+        #ww_56d1338b9c516 {
+            width: 100%;
+            height: auto;
+            min-height: 100%;
+            border-radius: 25px;
+            overflow: hidden;
+        }
+        /* استایل مستطیل‌های افقی */
+        .horizontal-rect {
+            width: 100%;
+            aspect-ratio: 16 / 8;
+            padding: 0.5rem;
+            overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .horizontal-rect::-webkit-scrollbar {
+            display: none;
+        }
+        /* ردیف سوم - دو مستطیل افقی */
+        .row-third {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        /* ویجت TGJU */
+        tgju {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 25px;
+            overflow: hidden;
+        }
+        /* ردیف چهارم - دکمه‌های اضافی (تغییر کرده) */
+        .row-fourth {
+            width: 100%;
+        }
+        .extra-rect {
+            width: 100%;
+            aspect-ratio: 16 / 8;
+            background-color: transparent;
+            border-radius: 30px;
+            border: 2px solid #ffaa33;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+        }
+        .extra-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 0.7rem;
+            width: 100%;
+            height: 100%;
+            padding: 0.5rem;
+        }
+        /* ردیف پنجم - خدمات سفر و اقامت (بدون عنوان) */
+        .row-fifth {
+            width: 100%;
+        }
+        .travel-rect {
+            width: 100%;
+            aspect-ratio: 16 / 8;
+            background-color: transparent;
+            border-radius: 30px;
+            border: 2px solid #ffaa33;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+        }
+        .travel-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr; /* 4 ستون */
+            grid-template-rows: 1fr 1fr; /* 2 ردیف = 8 دکمه */
+            gap: 0.5rem;
+            width: 100%;
+            height: 100%;
+            padding: 0.2rem;
+        }
+        /* هدر صفحات داخلی */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .page-title {
+            font-size: 2rem;
+            color: #ff8c00;
+        }
+        .add-btn {
+            background: rgba(255, 140, 0, 0.2);
+            border: 2px solid #ff8c00;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .add-btn:hover {
+            background: #ff8c00;
+            color: black;
+        }
+        /* کارت‌های نمایش */
+        .item-card {
+            background: rgba(30, 30, 30, 0.25);
+            backdrop-filter: blur(12px);
+            border: 1.5px solid #ff8c00;
+            border-radius: 30px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        body.day-mode .item-card {
+            background: rgba(255, 255, 255, 0.4);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-title {
+            font-size: 1.3rem;
+            color: #ff8c00;
+        }
+        .delete-item {
+            color: #ff4444;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        .edit-item {
+            color: #ffaa33;
+            cursor: pointer;
+            font-size: 1.2rem;
+            margin-left: 0.5rem;
+        }
+        .card-description {
+            color: inherit;
+            opacity: 0.8;
+            font-size: 0.95rem;
+            word-break: break-word;
+        }
+        .card-detail {
+            display: flex;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: #ffaa33;
+        }
+        /* کارت بانکی گرادینت */
+        .bank-card {
+            background: linear-gradient(135deg, #ff5100, #ff9d45);
+            border-radius: 30px;
+            padding: 1.5rem 1rem;
+            margin-bottom: 1rem;
+            color: white;
+            box-shadow: 0 8px 20px rgba(255, 140, 0, 0.5);
+            border: 2px solid #ffaa33;
+            word-break: break-word;
+            position: relative;
+        }
+        .bank-card-name {
+            font-size: 1.4rem;
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+        .bank-card-balance {
+            font-size: 1.8rem;
+            text-align: center;
+            margin: 0.5rem 0;
+        }
+        .bank-card-footer {
+            font-size: 1rem;
+            text-align: center;
+            margin-top: 0.5rem;
+            opacity: 0.9;
+        }
+        .bank-card-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            margin-top: -2rem;
+        }
+        /* دکمه پرداخت */
+        .pay-btn {
+            background: rgba(255, 140, 0, 0.3);
+            border: 2px solid #ff8c00;
+            border-radius: 20px;
+            padding: 0.5rem 1rem;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+        .pay-btn:hover {
+            background: #ff8c00;
+            color: black;
+        }
+        /* مودال */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #222;
+            padding: 2rem;
+            border-radius: 30px;
+            border: 2px solid #ff8c00;
+            width: 90%;
+            max-width: 350px;
+        }
+        .modal-content input, .modal-content textarea, .modal-content select {
+            width: 100%;
+            padding: 0.8rem;
+            margin: 0.5rem 0;
+            border-radius: 20px;
+            border: 1px solid #ff8c00;
+            background: #333;
+            color: white;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+        }
+        .modal-content button {
+            background: #ff8c00;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 20px;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 1rem;
+        }
+        /* صفحه شناور (پاپ‌آپ) */
+        .floating-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .floating-content {
+            background: #222;
+            padding: 2rem;
+            border-radius: 30px;
+            border: 2px solid #ff8c00;
+            width: 90%;
+            max-width: 350px;
+            text-align: center;
+        }
+        .floating-title {
+            font-size: 1.8rem;
+            color: #ff8c00;
+            margin-bottom: 1.5rem;
+        }
+        .floating-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .floating-btn {
+            background: rgba(255, 140, 0, 0.2);
+            border: 2px solid #ff8c00;
+            border-radius: 30px;
+            padding: 1rem;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+            font-size: 1.2rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .floating-btn:hover {
+            background: #ff8c00;
+            color: black;
+        }
+        .close-floating {
+            margin-top: 1.5rem;
+            background: rgba(255, 68, 68, 0.2);
+            border: 2px solid #ff4444;
+            border-radius: 30px;
+            padding: 0.8rem;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+            font-size: 1.1rem;
+            color: white;
+            cursor: pointer;
+        }
+        .close-floating:hover {
+            background: #ff4444;
+        }
+        /* شماره‌های ضروری */
+        .emergency-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.7rem;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+        .emergency-item {
+            background: rgba(255, 140, 0, 0.2);
+            border: 1px solid #ff8c00;
+            border-radius: 20px;
+            padding: 0.7rem;
+            text-align: center;
+        }
+        .emergency-number {
+            font-size: 1.3rem;
+            color: #ff8c00;
+        }
+        .emergency-desc {
+            font-size: 0.8rem;
+            color: #fff;
+            opacity: 0.8;
+        }
+        body.day-mode .emergency-desc {
+            color: #222;
+        }
+        /* تایمر */
+        .timer-container {
+            background: #ff8c00;
+            border-radius: 30px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .timer-display {
+            font-size: 3rem;
+            color: white;
+            margin: 0.5rem 0;
+        }
+        .timer-inputs {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+        .timer-input {
+            width: 70px;
+            padding: 0.5rem;
+            border-radius: 20px;
+            border: none;
+            text-align: center;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+        }
+        .timer-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+        .timer-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            border-radius: 30px;
+            padding: 0.5rem 1.5rem;
+            font-family: 'Lalezar', Tahoma, sans-serif;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .timer-btn:hover {
+            background: white;
+            color: #ff8c00;
+        }
+        /* پیام بلور (toast) */
+        .toast-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1rem 2rem;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            color: white;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 2000;
+            animation: fadeIn 0.3s;
+        }
+        .toast-success {
+            background: rgba(0, 255, 0, 0.3);
+            border: 2px solid #00ff00;
+        }
+        .toast-error {
+            background: rgba(255, 0, 0, 0.3);
+            border: 2px solid #ff0000;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; top: 0; }
+            to { opacity: 1; top: 20px; }
+        }
+        .footer-note {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #ffaa33;
+            border-top: 1px dashed #ff8c00;
+            padding-top: 0.8rem;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <button class="theme-toggle" id="themeToggle">🌙 شب</button>
+        <div class="greeting-badge" id="greetingMessage"><i class="fas fa-sun"></i> <span>بارگذاری...</span></div>
+    </div>
+    <!-- صفحه اصلی -->
+    <div id="main-screen">
+        <!-- کادر چشم -->
+        <div class="eye-rect" id="orangeRect">
+            <div class="eyes-container">
+                <div class="eye" id="eye-left">
+                    <div class="pupil" id="pupil-left"></div>
+                </div>
+                <div class="eye" id="eye-right">
+                    <div class="pupil" id="pupil-right"></div>
+                </div>
+            </div>
+        </div>
+        <!-- ردیف اول: ساعت + دکمه‌های اصلی -->
+        <div class="row">
+            <div class="box datetime-box glass-card">
+                <div class="time" id="timeDisplay">--:--:--</div>
+                <div class="date" id="dateDisplay">----/--/--</div>
+            </div>
+            <div class="box glass-card" style="padding: 0;">
+                <div class="buttons-grid">
+                    <div class="icon-btn" id="btn1"><i class="fas fa-bullseye"></i><span>اهداف</span></div>
+                    <div class="icon-btn" id="btn2"><i class="fas fa-calendar-check"></i><span>روتین</span></div>
+                    <div class="icon-btn" id="btn3"><i class="fas fa-dumbbell"></i><span>ورزش</span></div>
+                    <div class="icon-btn" id="btn4"><i class="fas fa-coins"></i><span>امور مالی</span></div>
+                </div>
+            </div>
+        </div>
+        <!-- ردیف دوم: برنامه‌ها + هواشناسی -->
+        <div class="row-second">
+            <div class="apps-box-left glass-card">
+                <div class="icon-btn" id="app1"><i class="fas fa-pen"></i><span>یادداشت</span></div>
+                <div class="icon-btn" id="app2"><i class="fas fa-robot"></i><span>AI</span></div>
+                <div class="icon-btn" id="app3"><i class="fas fa-globe"></i><span>مرورگر</span></div>
+                <div class="icon-btn" id="app4"><i class="fas fa-hourglass-half"></i><span>تایمر</span></div>
+            </div>
+            <div class="weather-box-right glass-card">
+                <div id="ww_56d1338b9c516" v='1.3' loc='id' a='{"t":"responsive","lang":"fa","sl_lpl":1,"ids":["wl2993"],"font":"Arial","sl_ics":"one","sl_sot":"celsius","cl_bkg":"#F57C00","cl_font":"#FFFFFF","cl_cloud":"#FFFFFF","cl_persp":"#FFFFFF","cl_sun":"#FFC107","cl_moon":"#FFC107","cl_thund":"#FFFFFF","sl_tof":"7","cl_odd":"#0000000a"}'><a href="https://weatherwidget.org/" id="ww_56d1338b9c516_u" target="_blank">Weather widget html</a></div>
+                <script async src="https://app3.weatherwidget.org/js/?id=ww_56d1338b9c516"></script>
+            </div>
+        </div>
+        <!-- ردیف سوم: دو مستطیل افقی (خدمات بالا، TGJU پایین) -->
+        <div class="row-third">
+            <!-- مستطیل اول (بالا): چهار دکمه خرید شارژ و ... -->
+            <div class="horizontal-rect glass-card">
+                <div class="buttons-grid" style="height: 100%;">
+                    <div class="icon-btn" id="service1"><i class="fas fa-sim-card"></i><span>خرید شارژ</span></div>
+                    <div class="icon-btn" id="service2"><i class="fas fa-wifi"></i><span>بسته اینترنت</span></div>
+                    <div class="icon-btn" id="service3"><i class="fas fa-file-invoice"></i><span>پرداخت قبض</span></div>
+                    <div class="icon-btn" id="service4"><i class="fas fa-phone-alt"></i><span>شماره‌های ضروری</span></div>
+                </div>
+            </div>
+            <!-- مستطیل دوم (پایین): TGJU -->
+            <div class="horizontal-rect glass-card">
+                <tgju type="market-data" items="137203,391292,137121,137207,137205,137225" columns="dot,diff" token="webservice" styles='{
+                    "background": "#ff8503",
+                    "hbackground": "#000000",
+                    "hcolor": "#ffffff",
+                    "hover": "#87837d",
+                    "borderlist": "#ffffff",
+                    "title": "#ffffff",
+                    "dot": "#000000",
+                    "price": "#ffffff",
+                    "copyright": "#e88709",
+                    "copyright_fix": "#db952c"
+                }'></tgju>
+                <script src="https://api.tgju.org/v1/widget/v2" defer></script>
+            </div>
+        </div>
+        <!-- ردیف چهارم: دکمه‌های اضافی (تغییر کرده) -->
+        <div class="row-fourth">
+            <div class="extra-rect glass-card">
+                <div class="extra-buttons">
+                    <div class="icon-btn" id="extra1"><i class="fas fa-shopping-cart"></i><span>خرید آنلاین</span></div>
+                    <div class="icon-btn" id="extra2"><i class="fas fa-film"></i><span>فیلم و سریال</span></div>
+                    <div class="icon-btn" id="extra3"><i class="fas fa-tools"></i><span>خدمات عمومی</span></div>
+                    <div class="icon-btn" id="extra4"><i class="fas fa-car"></i><span>قیمت خودرو</span></div>
+                </div>
+            </div>
+        </div>
+        <!-- ردیف پنجم: خدمات سفر و اقامت (بدون عنوان) با ۸ دکمه -->
+        <div class="row-fifth">
+            <div class="travel-rect glass-card">
+                <div class="travel-buttons">
+                    <div class="icon-btn" id="travel1"><i class="fas fa-utensils"></i><span>سفارش غذا</span></div>
+                    <div class="icon-btn" id="travel2"><i class="fas fa-umbrella-beach"></i><span>تور مسافرتی</span></div>
+                    <div class="icon-btn" id="travel3"><i class="fas fa-train"></i><span>قطار</span></div>
+                    <div class="icon-btn" id="travel4"><i class="fas fa-bus"></i><span>اتوبوس</span></div>
+                    <div class="icon-btn" id="travel5"><i class="fas fa-plane"></i><span>پرواز خارجی</span></div>
+                    <div class="icon-btn" id="travel6"><i class="fas fa-plane-departure"></i><span>پرواز داخلی</span></div>
+                    <div class="icon-btn" id="travel7"><i class="fas fa-hotel"></i><span>هتل</span></div>
+                    <div class="icon-btn" id="travel8"><i class="fas fa-home"></i><span>اقامتگاه</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="footer-note">ساخته شده توسط استودیو هوش مصنوعی استار</div>
+    </div>
+    <!-- صفحات داخلی (اهداف، روتین، ورزش، امور مالی، یادداشت، تایمر) -->
+    <!-- صفحه اهداف -->
+    <div id="goals-screen">
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <button class="back-btn" id="backFromGoals"><i class="fas fa-arrow-right"></i> بازگشت</button>
+            <button class="exit-btn" id="exitGoals"><i class="fas fa-times"></i> خروج</button>
+        </div>
+        <div class="page-header">
+            <span class="page-title">اهداف</span>
+            <div class="add-btn" id="showAddGoalModal"><i class="fas fa-plus"></i></div>
+        </div>
+        <div id="goals-list"></div>
+        <div class="footer-note">ساخته شده توسط استودیو هوش مصنوعی استار</div>
+    </div>
+    <!-- صفحه روتین -->
+    <div id="routine-screen">
+        <button class="back-btn" id="backFromRoutine"><i class="fas fa-arrow-right"></i> بازگشت به صفحه اصلی</button>
+        <div class="page-header">
+            <span class="page-title">روتین</span>
+            <div class="add-btn" id="showAddRoutineModal"><i class="fas fa-plus"></i></div>
+        </div>
+        <div id="routine-list"></div>
+        <div class="footer-note">ساخته شده توسط استودیو هوش مصنوعی استار</div>
+    </div>
+    <!-- صفحه ورزش -->
+    <div id="sport-screen">
+        <button class="back-btn" id="backFromSport"><i class="fas fa-arrow-right"></i> بازگشت به صفحه اصلی</button>
+        <div class="page-header">
+            <span class="page-title">ورزش</span>
+            <div class="add-btn" id="showAddSportModal"><i class="fas fa-plus"></i></div>
+        </div>
+        <div id="sport-list"></div>
+        <div class="footer-note">ساخته شده توسط استودیو هوش مصنوعی استار</div>
+    </div>
+    <!-- صفحه امور مالی -->
+    <div id="finance-screen">
+        <button class="back-btn" id="backFromFinance"><i class="fas fa-arrow-right"></i> بازگشت به صفحه اصلی</button>
+        <div class="page-header">
+            <span class="page-title">امور مالی</span>
+            <div style="display: flex; gap: 0.5rem;">
+                <div class="add-btn" id="showAddCardModal" title="افزودن کارت"><i class="fas fa-credit-card"></i></div>
+                <div class="add-btn" id="showAddExpenseModal" title="افزودن هزینه"><i class="fas fa-plus"></i></div>
+            </div>
+        </div>
+        <div id="cards-list"></div>
+        <div id="expenses-list"></div>
+        <div class="footer-note">ساخته شده توسط استودیو هوش مصنوعی استار</div>
+    </div>
+    <!-- صفحه یادداشت -->
+    <div id="notes-screen">
+        <button class="back-btn" id="backFromNotes"><i class="fas fa-arrow-right"></i> بازگشت به صفحه اصلی</button>
+        <div class="page-header">
+            <span class="page-title">یادداشت</span>
+            <div class="add-btn" id="showAddNoteModal"><i class="fas fa-plus"></i></div>
+        </div>
+        <div id="notes-list"></div>
+        <div class="footer-note">ساخته شده توسط استودیو هوش مصنوعی استار</div>
+    </div>
+    <!-- صفحه تایمر -->
+    <div id="timer-screen">
+        <button class="back-btn" id="backFromTimer"><i class="fas fa-arrow-right"></i> بازگشت به صفحه اصلی</button>
+        <div class="timer-container">
+            <div class="timer-display" id="timerDisplay">00:00:00</div>
+            <div class="timer-inputs">
+                <input type="number" id="timerHours" class="timer-input" placeholder="ساعت" min="0" value="0">
+                <input type="number" id="timerMinutes" class="timer-input" placeholder="دقیقه" min="0" max="59" value="0">
+                <input type="number" id="timerSeconds" class="timer-input" placeholder="ثانیه" min="0" max="59" value="0">
+            </div>
+            <div class="timer-buttons">
+                <button class="timer-btn" id="timerStart">شروع</button>
+                <button class="timer-btn" id="timerPause">توقف</button>
+                <button class="timer-btn" id="timerReset">ریست</button>
+            </div>
+        </div>
+        <div class="footer-note">ساخته شده توسط استودیو هوش مصنوعی استار</div>
+    </div>
+    <!-- صفحه شماره‌های ضروری -->
+    <div id="emergency-screen">
+        <button class="back-btn" id="backFromEmergency"><i class="fas fa-arrow-right"></i> بازگشت به صفحه اصلی</button>
+        <div class="page-header">
+            <span class="page-title">شماره‌های ضروری</span>
+        </div>
+        <div class="glass-card" style="padding: 1rem; max-height: 70vh; overflow-y: auto;">
+            <div class="emergency-grid" id="emergencyList"></div>
+        </div>
+        <div class="footer-note">ساخته شده توسط استودیو هوش مصنوعی استار</div>
+    </div>
+    <!-- صفحه شناور (پاپ‌آپ) -->
+    <div id="floatingModal" class="floating-modal">
+        <div class="floating-content glass-card">
+            <div class="floating-title" id="floatingTitle">عنوان</div>
+            <div class="floating-buttons" id="floatingButtons"></div>
+            <button class="close-floating" onclick="closeFloatingModal()">بستن</button>
+        </div>
+    </div>
+    <!-- مودال‌های داخلی (اهداف، روتین، ورزش، کارت، هزینه، یادداشت) مانند قبل -->
+    <!-- مودال افزودن هدف -->
+    <div id="goalModal" class="modal" style="display: none;">
+        <div class="modal-content glass-card">
+            <h2 style="color: #ff8c00; margin-bottom: 1rem;">هدف جدید</h2>
+            <input type="text" id="goalName" placeholder="نام هدف">
+            <textarea id="goalDesc" placeholder="توضیحات" rows="3"></textarea>
+            <button id="saveGoal">افزودن هدف</button>
+            <button id="cancelGoal" style="background: #444; margin-top: 0.5rem;">انصراف</button>
+        </div>
+    </div>
+    <!-- مودال افزودن روتین -->
+    <div id="routineModal" class="modal" style="display: none;">
+        <div class="modal-content glass-card">
+            <h2 style="color: #ff8c00; margin-bottom: 1rem;">روتین جدید</h2>
+            <select id="routineDay">
+                <option value="شنبه">شنبه</option>
+                <option value="یکشنبه">یکشنبه</option>
+                <option value="دوشنبه">دوشنبه</option>
+                <option value="سه‌شنبه">سه‌شنبه</option>
+                <option value="چهارشنبه">چهارشنبه</option>
+                <option value="پنجشنبه">پنجشنبه</option>
+                <option value="جمعه">جمعه</option>
+            </select>
+            <textarea id="routineDesc" placeholder="توضیحات روتین" rows="3"></textarea>
+            <button id="saveRoutine">افزودن روتین</button>
+            <button id="cancelRoutine" style="background: #444; margin-top: 0.5rem;">انصراف</button>
+        </div>
+    </div>
+    <!-- مودال افزودن ورزش -->
+    <div id="sportModal" class="modal" style="display: none;">
+        <div class="modal-content glass-card">
+            <h2 style="color: #ff8c00; margin-bottom: 1rem;">ورزش جدید</h2>
+            <select id="sportDay">
+                <option value="شنبه">شنبه</option>
+                <option value="یکشنبه">یکشنبه</option>
+                <option value="دوشنبه">دوشنبه</option>
+                <option value="سه‌شنبه">سه‌شنبه</option>
+                <option value="چهارشنبه">چهارشنبه</option>
+                <option value="پنجشنبه">پنجشنبه</option>
+                <option value="جمعه">جمعه</option>
+            </select>
+            <input type="text" id="sportType" placeholder="نوع ورزش (مثلاً: پا، سینه، استراحت)">
+            <input type="number" id="sportSets" placeholder="تعداد ست" min="1" value="3">
+            <textarea id="sportDesc" placeholder="توضیحات" rows="2"></textarea>
+            <button id="saveSport">افزودن ورزش</button>
+            <button id="cancelSport" style="background: #444; margin-top: 0.5rem;">انصراف</button>
+        </div>
+    </div>
+    <!-- مودال افزودن کارت بانکی -->
+    <div id="cardModal" class="modal" style="display: none;">
+        <div class="modal-content glass-card">
+            <h2 style="color: #ff8c00; margin-bottom: 1rem;">کارت بانکی جدید</h2>
+            <input type="text" id="cardName" placeholder="نام کارت">
+            <input type="number" id="cardBalance" placeholder="موجودی (تومان)" min="0">
+            <button id="saveCard">افزودن کارت</button>
+            <button id="cancelCard" style="background: #444; margin-top: 0.5rem;">انصراف</button>
+        </div>
+    </div>
+    <!-- مودال ویرایش موجودی کارت -->
+    <div id="editCardModal" class="modal" style="display: none;">
+        <div class="modal-content glass-card">
+            <h2 style="color: #ff8c00; margin-bottom: 1rem;">ویرایش موجودی کارت</h2>
+            <input type="number" id="editCardBalance" placeholder="موجودی جدید (تومان)" min="0">
+            <button id="saveEditCard">ویرایش موجودی</button>
+            <button id="cancelEditCard" style="background: #444; margin-top: 0.5rem;">انصراف</button>
+        </div>
+    </div>
+    <!-- مودال افزودن هزینه -->
+    <div id="expenseModal" class="modal" style="display: none;">
+        <div class="modal-content glass-card">
+            <h2 style="color: #ff8c00; margin-bottom: 1rem;">هزینه جدید</h2>
+            <input type="text" id="expenseName" placeholder="نام هزینه">
+            <input type="number" id="expenseAmount" placeholder="مبلغ (تومان)" min="0">
+            <textarea id="expenseDesc" placeholder="توضیحات" rows="3"></textarea>
+            <button id="saveExpense">افزودن هزینه</button>
+            <button id="cancelExpense" style="background: #444; margin-top: 0.5rem;">انصراف</button>
+        </div>
+    </div>
+    <!-- مودال افزودن یادداشت -->
+    <div id="noteModal" class="modal" style="display: none;">
+        <div class="modal-content glass-card">
+            <h2 style="color: #ff8c00; margin-bottom: 1rem;">یادداشت جدید</h2>
+            <input type="text" id="noteName" placeholder="عنوان یادداشت">
+            <textarea id="noteDesc" placeholder="متن یادداشت" rows="5"></textarea>
+            <button id="saveNote">افزودن یادداشت</button>
+            <button id="cancelNote" style="background: #444; margin-top: 0.5rem;">انصراف</button>
+        </div>
+    </div>
+    <script>
+        (function() {
+            // ===== تنظیمات اولیه =====
+            const leftEye = document.getElementById('eye-left');
+            const rightEye = document.getElementById('eye-right');
+            const leftPupil = document.getElementById('pupil-left');
+            const rightPupil = document.getElementById('pupil-right');
+            
+            function setupEyes() {
+                const maxMove = 20;
+                function move(e) {
+                    let x, y;
+                    if (e.touches) {
+                        x = e.touches[0].clientX;
+                        y = e.touches[0].clientY;
+                    } else {
+                        x = e.clientX;
+                        y = e.clientY;
+                    }
+                    [leftEye, rightEye].forEach((eye, idx) => {
+                        if (!eye) return;
+                        const rect = eye.getBoundingClientRect();
+                        const cx = rect.left + rect.width/2;
+                        const cy = rect.top + rect.height/2;
+                        let dx = x - cx;
+                        let dy = y - cy;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+                        if (dist > 30) {
+                            dx = (dx/dist)*30;
+                            dy = (dy/dist)*30;
+                        }
+                        const limitX = Math.min(maxMove, Math.max(-maxMove, dx*0.6));
+                        const limitY = Math.min(maxMove, Math.max(-maxMove, dy*0.6));
+                        const pupil = idx === 0 ? leftPupil : rightPupil;
+                        if (pupil) pupil.style.transform = `translate(${limitX}px, ${limitY}px)`;
+                    });
+                }
+                document.addEventListener('mousemove', move);
+                document.addEventListener('touchmove', move, { passive: true });
+                document.addEventListener('mouseleave', () => {
+                    if (leftPupil) leftPupil.style.transform = 'translate(0,0)';
+                    if (rightPupil) rightPupil.style.transform = 'translate(0,0)';
+                });
+            }
+            
+            // ساعت و تاریخ شمسی
+            const timeDisplay = document.getElementById('timeDisplay');
+            const dateDisplay = document.getElementById('dateDisplay');
+            
+            function updateDateTime() {
+                const now = new Date();
+                timeDisplay.textContent = now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                dateDisplay.textContent = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: 'long', day: 'numeric' }).format(now);
+            }
+            
+            function startDateTime() {
+                updateDateTime();
+                setInterval(updateDateTime, 1000);
+            }
+            
+            // حالت شب/روز و پیام تبریک
+            const themeToggle = document.getElementById('themeToggle');
+            const greetingEl = document.getElementById('greetingMessage');
+            
+            // بررسی ذخیره شده یا تنظیم بر اساس سیستم
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'day') {
+                document.body.classList.add('day-mode');
+                themeToggle.textContent = '🌞 روز';
+            } else if (savedTheme === 'night') {
+                document.body.classList.remove('day-mode');
+                themeToggle.textContent = '🌙 شب';
+            } else {
+                // بر اساس سیستم عامل
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                    document.body.classList.add('day-mode');
+                    themeToggle.textContent = '🌞 روز';
+                } else {
+                    document.body.classList.remove('day-mode');
+                    themeToggle.textContent = '🌙 شب';
+                }
+            }
+            
+            function updateGreeting() {
+                const now = new Date();
+                const hour = now.getHours();
+                let text = '', icon = '';
+                if (hour >= 5 && hour < 12) {
+                    text = 'صبح بخیر';
+                    icon = 'fa-sun';
+                } else if (hour >= 12 && hour < 14) {
+                    text = 'ظهر بخیر';
+                    icon = 'fa-sun';
+                } else if (hour >= 14 && hour < 18) {
+                    text = 'عصر بخیر';
+                    icon = 'fa-cloud-sun';
+                } else if (hour >= 18 && hour < 22) {
+                    text = 'عصر بخیر';
+                    icon = 'fa-moon';
+                } else {
+                    text = 'شب بخیر';
+                    icon = 'fa-moon';
+                }
+                greetingEl.innerHTML = `<i class="fas ${icon}"></i> <span>${text}</span>`;
+            }
+            
+            themeToggle.addEventListener('click', function() {
+                document.body.classList.toggle('day-mode');
+                if (document.body.classList.contains('day-mode')) {
+                    themeToggle.textContent = '🌞 روز';
+                    localStorage.setItem('theme', 'day');
+                } else {
+                    themeToggle.textContent = '🌙 شب';
+                    localStorage.setItem('theme', 'night');
+                }
+            });
+            
+            updateGreeting();
+            setInterval(updateGreeting, 60000);
+            
+            // ===== مدیریت صفحات =====
+            const mainScreen = document.getElementById('main-screen');
+            const goalsScreen = document.getElementById('goals-screen');
+            const routineScreen = document.getElementById('routine-screen');
+            const sportScreen = document.getElementById('sport-screen');
+            const financeScreen = document.getElementById('finance-screen');
+            const notesScreen = document.getElementById('notes-screen');
+            const timerScreen = document.getElementById('timer-screen');
+            const emergencyScreen = document.getElementById('emergency-screen');
+            
+            document.getElementById('btn1').addEventListener('click', () => {
+                mainScreen.style.display = 'none';
+                goalsScreen.style.display = 'flex';
+                routineScreen.style.display = 'none';
+                sportScreen.style.display = 'none';
+                financeScreen.style.display = 'none';
+                notesScreen.style.display = 'none';
+                timerScreen.style.display = 'none';
+                emergencyScreen.style.display = 'none';
+                renderGoals();
+            });
+            
+            document.getElementById('btn2').addEventListener('click', () => {
+                mainScreen.style.display = 'none';
+                goalsScreen.style.display = 'none';
+                routineScreen.style.display = 'flex';
+                sportScreen.style.display = 'none';
+                financeScreen.style.display = 'none';
+                notesScreen.style.display = 'none';
+                timerScreen.style.display = 'none';
+                emergencyScreen.style.display = 'none';
+                renderRoutines();
+            });
+            
+            document.getElementById('btn3').addEventListener('click', () => {
+                mainScreen.style.display = 'none';
+                goalsScreen.style.display = 'none';
+                routineScreen.style.display = 'none';
+                sportScreen.style.display = 'flex';
+                financeScreen.style.display = 'none';
+                notesScreen.style.display = 'none';
+                timerScreen.style.display = 'none';
+                emergencyScreen.style.display = 'none';
+                renderSports();
+            });
+            
+            document.getElementById('btn4').addEventListener('click', () => {
+                mainScreen.style.display = 'none';
+                goalsScreen.style.display = 'none';
+                routineScreen.style.display = 'none';
+                sportScreen.style.display = 'none';
+                financeScreen.style.display = 'flex';
+                notesScreen.style.display = 'none';
+                timerScreen.style.display = 'none';
+                emergencyScreen.style.display = 'none';
+                renderCards();
+                renderExpenses();
+            });
+            
+            document.getElementById('app1').addEventListener('click', () => {
+                mainScreen.style.display = 'none';
+                goalsScreen.style.display = 'none';
+                routineScreen.style.display = 'none';
+                sportScreen.style.display = 'none';
+                financeScreen.style.display = 'none';
+                notesScreen.style.display = 'flex';
+                timerScreen.style.display = 'none';
+                emergencyScreen.style.display = 'none';
+                renderNotes();
+            });
+            
+            // مرورگر - مستقیم به سایت
+            document.getElementById('app3').addEventListener('click', () => {
+                window.open('https://sobhedanesh.github.io/hg-web-search/', '_blank');
+            });
+            
+            document.getElementById('app4').addEventListener('click', () => {
+                mainScreen.style.display = 'none';
+                goalsScreen.style.display = 'none';
+                routineScreen.style.display = 'none';
+                sportScreen.style.display = 'none';
+                financeScreen.style.display = 'none';
+                notesScreen.style.display = 'none';
+                timerScreen.style.display = 'flex';
+                emergencyScreen.style.display = 'none';
+            });
+            
+            // بازگشت
+            document.getElementById('backFromGoals').addEventListener('click', () => {
+                goalsScreen.style.display = 'none';
+                mainScreen.style.display = 'flex';
+            });
+            document.getElementById('exitGoals').addEventListener('click', () => {
+                goalsScreen.style.display = 'none';
+                mainScreen.style.display = 'flex';
+            });
+            document.getElementById('backFromRoutine').addEventListener('click', () => {
+                routineScreen.style.display = 'none';
+                mainScreen.style.display = 'flex';
+            });
+            document.getElementById('backFromSport').addEventListener('click', () => {
+                sportScreen.style.display = 'none';
+                mainScreen.style.display = 'flex';
+            });
+            document.getElementById('backFromFinance').addEventListener('click', () => {
+                financeScreen.style.display = 'none';
+                mainScreen.style.display = 'flex';
+            });
+            document.getElementById('backFromNotes').addEventListener('click', () => {
+                notesScreen.style.display = 'none';
+                mainScreen.style.display = 'flex';
+            });
+            document.getElementById('backFromTimer').addEventListener('click', () => {
+                timerScreen.style.display = 'none';
+                mainScreen.style.display = 'flex';
+            });
+            document.getElementById('backFromEmergency').addEventListener('click', () => {
+                emergencyScreen.style.display = 'none';
+                mainScreen.style.display = 'flex';
+            });
+            
+            // ===== سیستم اهداف =====
+            let goals = JSON.parse(localStorage.getItem('goals')) || [];
+            const goalModal = document.getElementById('goalModal');
+            const showGoalModal = document.getElementById('showAddGoalModal');
+            const cancelGoal = document.getElementById('cancelGoal');
+            const saveGoal = document.getElementById('saveGoal');
+            const goalName = document.getElementById('goalName');
+            const goalDesc = document.getElementById('goalDesc');
+            
+            showGoalModal.addEventListener('click', () => goalModal.style.display = 'flex');
+            cancelGoal.addEventListener('click', () => {
+                goalModal.style.display = 'none';
+                goalName.value = '';
+                goalDesc.value = '';
+            });
+            
+            saveGoal.addEventListener('click', () => {
+                const name = goalName.value.trim();
+                if (!name) return alert('نام هدف را وارد کنید');
+                goals.unshift({ id: Date.now(), name, description: goalDesc.value.trim(), progress: 0 });
+                localStorage.setItem('goals', JSON.stringify(goals));
+                renderGoals();
+                goalModal.style.display = 'none';
+                goalName.value = '';
+                goalDesc.value = '';
+            });
+            
+            window.deleteGoal = (id) => {
+                goals = goals.filter(g => g.id !== id);
+                localStorage.setItem('goals', JSON.stringify(goals));
+                renderGoals();
+            };
+            window.updateProgress = (id, value) => {
+                const goal = goals.find(g => g.id === id);
+                if (goal) { goal.progress = value; localStorage.setItem('goals', JSON.stringify(goals)); renderGoals(); }
+            };
+            window.addEffort = (id) => {
+                const goal = goals.find(g => g.id === id);
+                if (goal && goal.progress < 10) { goal.progress++; localStorage.setItem('goals', JSON.stringify(goals)); renderGoals(); }
+            };
+            
+            function renderGoals() {
+                const list = document.getElementById('goals-list');
+                if (!list) return;
+                if (!goals.length) return list.innerHTML = '<div class="glass-card" style="padding: 2rem; text-align: center;">هنوز هدفی اضافه نشده</div>';
+                list.innerHTML = goals.map(g => `<div class="item-card">
+                    <div class="card-header"><span class="card-title">${g.name}</span><i class="fas fa-trash delete-item" onclick="deleteGoal(${g.id})"></i></div>
+                    <div class="card-description">${g.description || 'بدون توضیحات'}</div>
+                    <div class="goal-progress"><div class="progress-circles">${Array.from({ length: 10 }, (_, i) => `<div class="progress-dot ${i < g.progress ? 'filled' : ''}" onclick="updateProgress(${g.id}, ${i + 1})"></div>`).join('')}</div><span class="add-effort-btn" onclick="addEffort(${g.id})">+ افزودن تلاش</span></div>
+                    ${g.progress === 10 ? '<div class="goal-completed">✨ آفرین! انجامش دادی! ✨</div>' : ''}
+                </div>`).join('');
+            }
+            
+            // ===== سیستم روتین =====
+            let routines = JSON.parse(localStorage.getItem('routines')) || [];
+            const routineModal = document.getElementById('routineModal');
+            const showRoutineModal = document.getElementById('showAddRoutineModal');
+            const cancelRoutine = document.getElementById('cancelRoutine');
+            const saveRoutine = document.getElementById('saveRoutine');
+            const routineDay = document.getElementById('routineDay');
+            const routineDesc = document.getElementById('routineDesc');
+            
+            showRoutineModal.addEventListener('click', () => routineModal.style.display = 'flex');
+            cancelRoutine.addEventListener('click', () => {
+                routineModal.style.display = 'none';
+                routineDay.value = 'شنبه';
+                routineDesc.value = '';
+            });
+            
+            saveRoutine.addEventListener('click', () => {
+                const desc = routineDesc.value.trim();
+                if (!desc) return alert('توضیحات را وارد کنید');
+                routines.unshift({ id: Date.now(), day: routineDay.value, description: desc });
+                localStorage.setItem('routines', JSON.stringify(routines));
+                renderRoutines();
+                routineModal.style.display = 'none';
+                routineDay.value = 'شنبه';
+                routineDesc.value = '';
+            });
+            
+            window.deleteRoutine = (id) => {
+                routines = routines.filter(r => r.id !== id);
+                localStorage.setItem('routines', JSON.stringify(routines));
+                renderRoutines();
+            };
+            
+            function renderRoutines() {
+                const list = document.getElementById('routine-list');
+                if (!list) return;
+                if (!routines.length) return list.innerHTML = '<div class="glass-card" style="padding: 2rem; text-align: center;">هنوز روتینی اضافه نشده</div>';
+                list.innerHTML = routines.map(r => `<div class="item-card">
+                    <div class="card-header"><span class="card-title">${r.day}</span><i class="fas fa-trash delete-item" onclick="deleteRoutine(${r.id})"></i></div>
+                    <div class="card-description">${r.description}</div>
+                </div>`).join('');
+            }
+            
+            // ===== سیستم ورزش =====
+            let sports = JSON.parse(localStorage.getItem('sports')) || [];
+            const sportModal = document.getElementById('sportModal');
+            const showSportModal = document.getElementById('showAddSportModal');
+            const cancelSport = document.getElementById('cancelSport');
+            const saveSport = document.getElementById('saveSport');
+            const sportDay = document.getElementById('sportDay');
+            const sportType = document.getElementById('sportType');
+            const sportSets = document.getElementById('sportSets');
+            const sportDesc = document.getElementById('sportDesc');
+            
+            showSportModal.addEventListener('click', () => sportModal.style.display = 'flex');
+            cancelSport.addEventListener('click', () => {
+                sportModal.style.display = 'none';
+                sportDay.value = 'شنبه';
+                sportType.value = '';
+                sportSets.value = '3';
+                sportDesc.value = '';
+            });
+            
+            saveSport.addEventListener('click', () => {
+                const type = sportType.value.trim();
+                const sets = sportSets.value;
+                if (!type) return alert('نوع ورزش را وارد کنید');
+                sports.unshift({
+                    id: Date.now(),
+                    day: sportDay.value,
+                    type: type,
+                    sets: sets,
+                    description: sportDesc.value.trim()
+                });
+                localStorage.setItem('sports', JSON.stringify(sports));
+                renderSports();
+                sportModal.style.display = 'none';
+                sportDay.value = 'شنبه';
+                sportType.value = '';
+                sportSets.value = '3';
+                sportDesc.value = '';
+            });
+            
+            window.deleteSport = (id) => {
+                sports = sports.filter(s => s.id !== id);
+                localStorage.setItem('sports', JSON.stringify(sports));
+                renderSports();
+            };
+            
+            function renderSports() {
+                const list = document.getElementById('sport-list');
+                if (!list) return;
+                if (!sports.length) return list.innerHTML = '<div class="glass-card" style="padding: 2rem; text-align: center;">هنوز ورزشی اضافه نشده</div>';
+                list.innerHTML = sports.map(s => `<div class="item-card">
+                    <div class="card-header"><span class="card-title">${s.day} - ${s.type}</span><i class="fas fa-trash delete-item" onclick="deleteSport(${s.id})"></i></div>
+                    <div class="card-detail">تعداد ست: ${s.sets}</div>
+                    <div class="card-description">${s.description || 'بدون توضیحات'}</div>
+                </div>`).join('');
+            }
+            
+            // ===== سیستم امور مالی =====
+            let cards = JSON.parse(localStorage.getItem('cards')) || [];
+            let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+            
+            const cardModal = document.getElementById('cardModal');
+            const expenseModal = document.getElementById('expenseModal');
+            const editCardModal = document.getElementById('editCardModal');
+            const showCardModal = document.getElementById('showAddCardModal');
+            const showExpenseModal = document.getElementById('showAddExpenseModal');
+            const cancelCard = document.getElementById('cancelCard');
+            const cancelExpense = document.getElementById('cancelExpense');
+            const cancelEditCard = document.getElementById('cancelEditCard');
+            const saveCard = document.getElementById('saveCard');
+            const saveExpense = document.getElementById('saveExpense');
+            const saveEditCard = document.getElementById('saveEditCard');
+            const cardName = document.getElementById('cardName');
+            const cardBalance = document.getElementById('cardBalance');
+            const expenseName = document.getElementById('expenseName');
+            const expenseAmount = document.getElementById('expenseAmount');
+            const expenseDesc = document.getElementById('expenseDesc');
+            const editCardBalance = document.getElementById('editCardBalance');
+            let currentEditCardId = null;
+            
+            showCardModal.addEventListener('click', () => cardModal.style.display = 'flex');
+            cancelCard.addEventListener('click', () => {
+                cardModal.style.display = 'none';
+                cardName.value = '';
+                cardBalance.value = '';
+            });
+            saveCard.addEventListener('click', () => {
+                const name = cardName.value.trim();
+                const balance = parseInt(cardBalance.value);
+                if (!name || isNaN(balance)) return alert('نام کارت و موجودی را وارد کنید');
+                cards.unshift({ id: Date.now(), name, balance });
+                localStorage.setItem('cards', JSON.stringify(cards));
+                renderCards();
+                cardModal.style.display = 'none';
+                cardName.value = '';
+                cardBalance.value = '';
+            });
+            
+            window.editCard = (id) => {
+                currentEditCardId = id;
+                const card = cards.find(c => c.id === id);
+                if (card) {
+                    editCardBalance.value = card.balance;
+                    editCardModal.style.display = 'flex';
+                }
+            };
+            cancelEditCard.addEventListener('click', () => {
+                editCardModal.style.display = 'none';
+                currentEditCardId = null;
+            });
+            saveEditCard.addEventListener('click', () => {
+                const newBalance = parseInt(editCardBalance.value);
+                if (isNaN(newBalance) || newBalance < 0) return alert('موجودی معتبر وارد کنید');
+                const card = cards.find(c => c.id === currentEditCardId);
+                if (card) {
+                    card.balance = newBalance;
+                    localStorage.setItem('cards', JSON.stringify(cards));
+                    renderCards();
+                }
+                editCardModal.style.display = 'none';
+                currentEditCardId = null;
+            });
+            
+            showExpenseModal.addEventListener('click', () => expenseModal.style.display = 'flex');
+            cancelExpense.addEventListener('click', () => {
+                expenseModal.style.display = 'none';
+                expenseName.value = '';
+                expenseAmount.value = '';
+                expenseDesc.value = '';
+            });
+            saveExpense.addEventListener('click', () => {
+                const name = expenseName.value.trim();
+                const amount = parseInt(expenseAmount.value);
+                if (!name || isNaN(amount)) return alert('نام هزینه و مبلغ را وارد کنید');
+                expenses.unshift({ id: Date.now(), name, amount, description: expenseDesc.value.trim() });
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                renderExpenses();
+                expenseModal.style.display = 'none';
+                expenseName.value = '';
+                expenseAmount.value = '';
+                expenseDesc.value = '';
+            });
+            
+            window.deleteCard = (id) => {
+                cards = cards.filter(c => c.id !== id);
+                localStorage.setItem('cards', JSON.stringify(cards));
+                renderCards();
+            };
+            window.deleteExpense = (id) => {
+                expenses = expenses.filter(e => e.id !== id);
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                renderExpenses();
+            };
+            
+            function showToast(message, type) {
+                const toast = document.createElement('div');
+                toast.className = `toast-message ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+                toast.textContent = message;
+                document.body.appendChild(toast);
+                setTimeout(() => {
+                    toast.remove();
+                }, 3000);
+            }
+            
+            window.checkPayment = (expenseId) => {
+                const expense = expenses.find(e => e.id === expenseId);
+                if (!expense) return;
+                const totalBalance = cards.reduce((sum, card) => sum + card.balance, 0);
+                if (totalBalance >= expense.amount) {
+                    showToast('آفرین تو انجامش دادی', 'success');
+                } else {
+                    showToast('اوه نه موجودی نداری', 'error');
+                }
+            };
+            
+            function renderCards() {
+                const list = document.getElementById('cards-list');
+                if (!list) return;
+                if (!cards.length) {
+                    list.innerHTML = '';
+                    return;
+                }
+                list.innerHTML = cards.map(c => `
+                    <div class="bank-card">
+                        <div class="bank-card-name">${c.name}</div>
+                        <div class="bank-card-balance">${c.balance.toLocaleString()} تومان</div>
+                        <div class="bank-card-footer">حواس جمع !</div>
+                        <div class="bank-card-actions">
+                            <i class="fas fa-edit edit-item" onclick="editCard(${c.id})" style="color: #ffaa33; cursor: pointer;"></i>
+                            <i class="fas fa-trash delete-item" onclick="deleteCard(${c.id})" style="color: #ff4444; cursor: pointer;"></i>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            function renderExpenses() {
+                const list = document.getElementById('expenses-list');
+                if (!list) return;
+                if (!expenses.length) {
+                    list.innerHTML = '<div class="glass-card" style="padding: 2rem; text-align: center;">هیچ هزینه‌ای ثبت نشده</div>';
+                    return;
+                }
+                list.innerHTML = expenses.map(e => `
+                    <div class="item-card">
+                        <div class="card-header">
+                            <span class="card-title">${e.name}</span>
+                            <i class="fas fa-trash delete-item" onclick="deleteExpense(${e.id})"></i>
+                        </div>
+                        <div class="card-detail">${e.amount.toLocaleString()} تومان</div>
+                        <div class="card-description">${e.description || 'بدون توضیحات'}</div>
+                        <button class="pay-btn" onclick="checkPayment(${e.id})">پرداخت</button>
+                    </div>
+                `).join('');
+            }
+            
+            // ===== سیستم یادداشت =====
+            let notes = JSON.parse(localStorage.getItem('notes')) || [];
+            const noteModal = document.getElementById('noteModal');
+            const showNoteModal = document.getElementById('showAddNoteModal');
+            const cancelNote = document.getElementById('cancelNote');
+            const saveNote = document.getElementById('saveNote');
+            const noteName = document.getElementById('noteName');
+            const noteDesc = document.getElementById('noteDesc');
+            
+            showNoteModal.addEventListener('click', () => noteModal.style.display = 'flex');
+            cancelNote.addEventListener('click', () => {
+                noteModal.style.display = 'none';
+                noteName.value = '';
+                noteDesc.value = '';
+            });
+            saveNote.addEventListener('click', () => {
+                const name = noteName.value.trim();
+                const desc = noteDesc.value.trim();
+                if (!name) return alert('عنوان یادداشت را وارد کنید');
+                notes.unshift({ id: Date.now(), name, description: desc });
+                localStorage.setItem('notes', JSON.stringify(notes));
+                renderNotes();
+                noteModal.style.display = 'none';
+                noteName.value = '';
+                noteDesc.value = '';
+            });
+            
+            window.deleteNote = (id) => {
+                notes = notes.filter(n => n.id !== id);
+                localStorage.setItem('notes', JSON.stringify(notes));
+                renderNotes();
+            };
+            
+            function renderNotes() {
+                const list = document.getElementById('notes-list');
+                if (!list) return;
+                if (!notes.length) {
+                    list.innerHTML = '<div class="glass-card" style="padding: 2rem; text-align: center;">هنوز یادداشتی اضافه نشده</div>';
+                    return;
+                }
+                list.innerHTML = notes.map(n => `
+                    <div class="item-card">
+                        <div class="card-header">
+                            <span class="card-title">${n.name}</span>
+                            <i class="fas fa-trash delete-item" onclick="deleteNote(${n.id})"></i>
+                        </div>
+                        <div class="card-description" style="white-space: pre-wrap;">${n.description || 'بدون توضیحات'}</div>
+                    </div>
+                `).join('');
+            }
+            
+            // ===== تایمر =====
+            let timerInterval = null;
+            let timerSeconds = 0;
+            let timerRunning = false;
+            const timerDisplay = document.getElementById('timerDisplay');
+            const timerHours = document.getElementById('timerHours');
+            const timerMinutes = document.getElementById('timerMinutes');
+            const timerSecondsInput = document.getElementById('timerSeconds');
+            const timerStart = document.getElementById('timerStart');
+            const timerPause = document.getElementById('timerPause');
+            const timerReset = document.getElementById('timerReset');
+            
+            function updateTimerDisplay() {
+                const hours = Math.floor(timerSeconds / 3600);
+                const minutes = Math.floor((timerSeconds % 3600) / 60);
+                const seconds = timerSeconds % 60;
+                timerDisplay.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+            
+            timerStart.addEventListener('click', () => {
+                if (!timerRunning) {
+                    const hours = parseInt(timerHours.value) || 0;
+                    const minutes = parseInt(timerMinutes.value) || 0;
+                    const seconds = parseInt(timerSecondsInput.value) || 0;
+                    timerSeconds = hours * 3600 + minutes * 60 + seconds;
+                    if (timerSeconds <= 0) {
+                        alert('زمان معتبری وارد کنید');
+                        return;
+                    }
+                    timerRunning = true;
+                    timerInterval = setInterval(() => {
+                        if (timerSeconds > 0) {
+                            timerSeconds--;
+                            updateTimerDisplay();
+                        } else {
+                            clearInterval(timerInterval);
+                            timerRunning = false;
+                            showToast('⏰ تایمر تمام شد!', 'success');
+                        }
+                    }, 1000);
+                }
+            });
+            
+            timerPause.addEventListener('click', () => {
+                if (timerRunning) {
+                    clearInterval(timerInterval);
+                    timerRunning = false;
+                }
+            });
+            
+            timerReset.addEventListener('click', () => {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                timerSeconds = 0;
+                timerDisplay.textContent = '00:00:00';
+                timerHours.value = '0';
+                timerMinutes.value = '0';
+                timerSecondsInput.value = '0';
+            });
+            
+            // ===== صفحه شناور (پاپ‌آپ) =====
+            const floatingModal = document.getElementById('floatingModal');
+            const floatingTitle = document.getElementById('floatingTitle');
+            const floatingButtons = document.getElementById('floatingButtons');
+            
+            window.openFloatingModal = (title, buttons) => {
+                floatingTitle.textContent = title;
+                floatingButtons.innerHTML = buttons.map(btn =>
+                    `<button class="floating-btn" onclick="window.open('${btn.url}', '_blank')">${btn.text}</button>`
+                ).join('');
+                floatingModal.style.display = 'flex';
+            };
+            
+            window.closeFloatingModal = () => {
+                floatingModal.style.display = 'none';
+            };
+            
+            // کلیک روی دکمه‌ها
+            document.getElementById('app2').addEventListener('click', () => {
+                openFloatingModal('هوش مصنوعی صبح دانش', [
+                    { text: 'چت با هوش مصنوعی', url: 'https://chat.cxgenie.ai?aid=1b6a6a5f-9730-4a0c-b697-8aaf7dc64617&lang=fa' }
+                ]);
+            });
+            
+            document.getElementById('service1').addEventListener('click', () => {
+                openFloatingModal('ستاره یک', [
+                    { text: 'ورود به ستاره یک', url: 'https://platform-pwa.setareyek.ir/login' }
+                ]);
+            });
+            
+            document.getElementById('service2').addEventListener('click', () => {
+                openFloatingModal('ستاره یک', [
+                    { text: 'ورود به ستاره یک', url: 'https://platform-pwa.setareyek.ir/login' }
+                ]);
+            });
+            
+            document.getElementById('service3').addEventListener('click', () => {
+                openFloatingModal('ستاره یک', [
+                    { text: 'ورود به ستاره یک', url: 'https://platform-pwa.setareyek.ir/login' }
+                ]);
+            });
+            
+            // خرید آنلاین
+            document.getElementById('extra1').addEventListener('click', () => {
+                openFloatingModal('خرید آنلاین', [
+                    { text: 'دیجی‌کالا', url: 'https://www.digikala.com/' },
+                    { text: 'دیوار', url: 'https://divar.ir/' },
+                    { text: 'ترب', url: 'https://torob.com/' }
+                ]);
+            });
+            
+            // فیلم و سریال
+            document.getElementById('extra2').addEventListener('click', () => {
+                openFloatingModal('فیلم و سریال', [
+                    { text: 'سینما تیکت', url: 'https://cinematicket.org/' },
+                    { text: 'فیلیمو', url: 'https://www.filimo.com/' },
+                    { text: 'گپ فیلم', url: 'https://www.gapfilm.ir/' },
+                    { text: 'فیلم نت', url: 'https://filmnet.ir/login' }
+                ]);
+            });
+            
+            document.getElementById('extra3').addEventListener('click', () => {
+                openFloatingModal('خدمات عمومی', [
+                    { text: 'سامانه ثنا', url: 'https://same.eadl.ir/home' },
+                    { text: 'دولت من', url: 'https://sso.my.gov.ir/login' }
+                ]);
+            });
+            
+            document.getElementById('extra4').addEventListener('click', () => {
+                openFloatingModal('باما', [
+                    { text: 'قیمت خودرو', url: 'https://bama.ir/price' }
+                ]);
+            });
+            
+            document.getElementById('travel1').addEventListener('click', () => {
+                openFloatingModal('اسنپ فود', [
+                    { text: 'سفارش غذا', url: 'https://snappfood.ir/' }
+                ]);
+            });
+            
+            document.getElementById('travel2').addEventListener('click', () => {
+                openFloatingModal('علی بابا', [
+                    { text: 'تور مسافرتی', url: 'https://www.alibaba.ir/tour' }
+                ]);
+            });
+            
+            document.getElementById('travel3').addEventListener('click', () => {
+                openFloatingModal('علی بابا', [
+                    { text: 'قطار', url: 'https://www.alibaba.ir/train-ticket' }
+                ]);
+            });
+            
+            document.getElementById('travel4').addEventListener('click', () => {
+                openFloatingModal('علی بابا', [
+                    { text: 'اتوبوس', url: 'https://www.alibaba.ir/bus-ticket' }
+                ]);
+            });
+            
+            document.getElementById('travel5').addEventListener('click', () => {
+                openFloatingModal('علی بابا', [
+                    { text: 'پرواز خارجی', url: 'https://www.alibaba.ir/iranout' }
+                ]);
+            });
+            
+            document.getElementById('travel6').addEventListener('click', () => {
+                openFloatingModal('علی بابا', [
+                    { text: 'پرواز داخلی', url: 'https://www.alibaba.ir/' }
+                ]);
+            });
+            
+            document.getElementById('travel7').addEventListener('click', () => {
+                openFloatingModal('علی بابا', [
+                    { text: 'هتل', url: 'https://www.alibaba.ir/hotel' }
+                ]);
+            });
+            
+            document.getElementById('travel8').addEventListener('click', () => {
+                openFloatingModal('علی بابا', [
+                    { text: 'اقامتگاه', url: 'https://www.alibaba.ir/accommodation' }
+                ]);
+            });
+            
+            // شماره‌های ضروری
+            document.getElementById('service4').addEventListener('click', () => {
+                mainScreen.style.display = 'none';
+                goalsScreen.style.display = 'none';
+                routineScreen.style.display = 'none';
+                sportScreen.style.display = 'none';
+                financeScreen.style.display = 'none';
+                notesScreen.style.display = 'none';
+                timerScreen.style.display = 'none';
+                emergencyScreen.style.display = 'flex';
+                
+                const emergencyNumbers = [
+                    "۱۱۷ → خرابی تلفن",
+                    "۱۱۰ → پلیس / فوریت‌های پلیسی",
+                    "۱۱۳ → ستاد خبری وزارت اطلاعات",
+                    "۱۱۸ → اطلاعات تلفنی",
+                    "۱۱۵ → اورژانس تهران",
+                    "۱۱۱ → ارتباط با دولت",
+                    "۱۱۶ → حفاظت نیروی انتظامی",
+                    "۱۲۵ → آتش‌نشانی",
+                    "۱۲۲ → شرکت آب و فاضلاب",
+                    "۱۲۳ → اورژانس اجتماعی",
+                    "۱۲۴ → سازمان بازرسی بازار و نظارت بر توزیع کالا",
+                    "۱۲۹ → قوه قضاییه",
+                    "۱۳۱ → جهاد کشاورزی",
+                    "۱۳۳ → تاکسی تلفنی",
+                    "۱۳۴ → سازمان هواشناسی",
+                    "۱۳۶ → سازمان بازرسی کل کشور",
+                    "۱۳۷ → شهرداری تهران",
+                    "۱۴۱ → سازمان راهداری و حمل و نقل جاده‌ای",
+                    "۱۴۲ → سازمان تأمین اجتماعی",
+                    "۱۴۸ → ندای مشاور بهزیستی",
+                    "۱۶۲ → سازمان صدا و سیما (ارتباطات مردمی)",
+                    "۱۹۰ → رسیدگی به درخواست‌های رسیدگی وزارت بهداشت",
+                    "۱۹۲ → اعلام تقویم اوقات شرعی",
+                    "۱۹۳ → پست تلفنی",
+                    "۱۹۴ → خرابی گاز",
+                    "۱۹۵ → شکایات مخابرات",
+                    "۱۹۶ → گازرسانی خرابی",
+                    "۱۹۷ → شکایات نیروی انتظامی",
+                    "۱۹۹ → اطلاعات فرودگاه پرواز",
+                    "۲۰۵۰ → خدمات ثابت تلفن",
+                    "۹۶۴۴۰ → امداد خودرو",
+                    "۱۵۰۴ → امداد جنگل",
+                    "۲۰۱۱۹ → ساعت گویا",
+                    "۰۲۱۳۶۹۹۳۱ → مجلس شورای اسلامی",
+                    "۰۲۱۳۸۵۸۵۸۱ → دادستانی کل کشور",
+                    "۰۲۱۸۸۸۴۱۶۳ → تلفن گویای مترو",
+                    "۰۲۱۸۸۸۸۱۴۵۸ → مرکز اطلاع‌رسانی داروها و سموم",
+                    "۰۲۱۸۸۴۵۸۵۰۰۰ → اعلام ارز گویا",
+                    "۰۲۱۶۶۶۶۲۲۲ → هواپیمایی جمهوری اسلامی ایران",
+                    "۰۲۱۶۴۶۴۵۱۱ → سازمان حج و زیارت",
+                    "۰۲۱۶۴۹۴۹۱۱ → دفتر مقام رهبری",
+                    "۰۲۱۶۴۵۰۱۱۱ → فرودگاه بین‌المللی امام خمینی (ره)",
+                    "۰۲۱۸۵۸۰۱۲۱ → شرکت راه‌آهن",
+                    "۰۲۱۸۵۱۳۲۸۵۰۰ → شرکت توزیع نیروی برق",
+                    "۰۲۱۸۸۵۸۳۲۸۱ → اداره برنامه"
+                ];
+                
+                const emergencyList = document.getElementById('emergencyList');
+                emergencyList.innerHTML = emergencyNumbers.map(num => {
+                    const [number, desc] = num.split(' → ');
+                    return `
+                        <div class="emergency-item">
+                            <div class="emergency-number">${number}</div>
+                            <div class="emergency-desc">${desc}</div>
+                        </div>
+                    `;
+                }).join('');
+            });
+            
+            startDateTime();
+            setupEyes();
+        })();
+    </script>
+</body>
+</html>
